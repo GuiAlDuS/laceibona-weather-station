@@ -40,3 +40,26 @@ test("yearlyBoxes compares the same 1 Jan to latest-date window and drops thin y
   assert.equal(y[1].stats.median, 30);
   assert.deepEqual(yearlyBoxes([]), []);
 });
+
+test("yearlyBoxes holds a newest year under 30 days back and compares the earlier years in full", () => {
+  const docs = [days(2025, 1, 1, 365, 20), days(2026, 1, 1, 365, 30), days(2027, 1, 1, 1, 99)];
+  const y = yearlyBoxes(docs);
+  assert.deepEqual(y.map((b) => b.year), ["2025", "2026"]);
+  assert.equal(y[0].through, "12-31");
+  assert.equal(y[0].held, "2027");
+  assert.equal(y[1].days, 365);
+});
+
+test("yearlyBoxes brings the newest year in once it has 30 days, over the shorter window", () => {
+  const at = (n) => yearlyBoxes([days(2025, 1, 1, 365, 20), days(2026, 1, 1, 365, 30), days(2027, 1, 1, n, 25)]);
+  assert.deepEqual(at(29).map((b) => b.year), ["2025", "2026"]);
+  const y = at(30);
+  assert.deepEqual(y.map((b) => b.year), ["2025", "2026", "2027"]);
+  assert.equal(y[0].through, "01-30");
+  assert.equal(y[0].held, null);
+  assert.deepEqual(y.map((b) => b.days), [30, 30, 30]);
+});
+
+test("yearlyBoxes with a single short first year still shows nothing", () => {
+  assert.deepEqual(yearlyBoxes([days(2025, 1, 1, 10, 20)]), []);
+});

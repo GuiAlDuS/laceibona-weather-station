@@ -1,7 +1,5 @@
 // Cumulative daily totals (rain, lightning) by day of year. Pure functions; no DOM.
-import { sharedAxisDate, balanceAt } from "./balance.js";
-
-const MIN_DAYS_PER_YEAR = 30;
+import { sharedAxisDate, balanceAt, keepYears } from "./balance.js";
 
 // Unlike the water balance, these do not need ETo: every day with a reading counts, including
 // today's partial day, so year totals match the station's own daily sums.
@@ -18,9 +16,7 @@ export function cumulativeSeries(days, field) {
     y.total += d[field];
     y.points.push({ date: d.date, x: sharedAxisDate(d.date), cum: y.total });
   }
-  return [...byYear.values()]
-    .filter((y) => y.points.length >= MIN_DAYS_PER_YEAR)
-    .sort((a, b) => a.year.localeCompare(b.year));
+  return keepYears([...byYear.values()]);
 }
 
 export const cumulativeRainByYear = (days) => cumulativeSeries(days, "rain_mm");

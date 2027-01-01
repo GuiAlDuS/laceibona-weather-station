@@ -1,13 +1,28 @@
 import { token, narrowScreen, chartFont, hoverLabel, MONTHS } from "./common.js";
 import { LANG } from "./i18n.js";
 
-// Latest year in the accent color, earlier years in the context gray.
-export const colorFor = (year, latest) => (year === latest ? token("--series-1") : token("--series-context"));
+// Mix two "#rrggbb" colours: share 0 gives a, 1 gives b.
+export function mixHex(a, b, share) {
+  const ch = (h, i) => parseInt(h.slice(1 + 2 * i, 3 + 2 * i), 16);
+  return "#" + [0, 1, 2].map((i) => Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * share).toString(16).padStart(2, "0")).join("");
+}
+
+// How far each year before last fades from the context gray toward the card background: last year keeps
+// the full gray, older years get fainter (in light and dark themes alike), never below a readable gray.
+export const fadeFor = (back) => Math.min(0.6, Math.max(0, back - 1) * 0.25);
+
+// Latest year in the accent color, earlier years in steps of the context gray (older = fainter).
+// `years` is every year drawn, oldest first.
+export function colorFor(year, years) {
+  const back = years.length - 1 - years.indexOf(year);
+  if (back === 0) return token("--series-1");
+  return mixHex(token("--series-context"), token("--surface"), fadeFor(back));
+}
 
 // One line per year over a shared Jan-Dec axis. `key` names the value on each point;
 // `format` turns the last value into its label text (number only; the axis title carries the unit).
 export function renderYearLines({ el, series, key, format, unit = "mm" }) {
-  const latest = series.at(-1).year;
+  const years = series.map((y) => y.year);
   const surface = token("--surface");
   const muted = token("--text-secondary");
   const font = chartFont();
@@ -18,7 +33,7 @@ export function renderYearLines({ el, series, key, format, unit = "mm" }) {
     name: y.year,
     x: y.points.map((p) => p.x),
     y: y.points.map((p) => p[key]),
-    line: { color: colorFor(y.year, latest), width: 2 },
+    line: { color: colorFor(y.year, years), width: 2 },
     hovertemplate: `%{y:,.0f} ${unit}`,
   }));
 
@@ -29,7 +44,7 @@ export function renderYearLines({ el, series, key, format, unit = "mm" }) {
       mode: "markers",
       x: [last.x],
       y: [last[key]],
-      marker: { size: 9, color: colorFor(y.year, latest), line: { color: surface, width: 2 } },
+      marker: { size: 9, color: colorFor(y.year, years), line: { color: surface, width: 2 } },
       hoverinfo: "skip",
       showlegend: false,
     };
@@ -41,7 +56,7 @@ export function renderYearLines({ el, series, key, format, unit = "mm" }) {
     return {
       x: last.x,
       y: last[key],
-      xanchor: last.x >= "2000-12-10" ? "right" : "center",
+      xanchor: last.x >= "2000-12-10" ? "right" : last.x <= "2000-01-20" ? "left" : "center", // keep edge labels inside
       yanchor: "bottom",
       yshift: 10,
       showarrow: false,

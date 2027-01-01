@@ -1,6 +1,7 @@
 import { $, token, nf, chartFont, hoverLabel, addSensorFixNote, FIX_FACTOR } from "./common.js";
 import { SENSOR_FIX } from "./sensor-fix.js";
 import { t, MONTHS } from "./i18n.js";
+import { heldNote } from "./tempbox-view.js";
 
 const md = (through) => `${+through.slice(3)} ${MONTHS[+through.slice(0, 2) - 1]}`;
 const perDay = (y) => y.total / y.days;
@@ -49,7 +50,7 @@ export function renderSolarYearText(years) {
   $("sy-note").textContent = t(
     `Total solar irradiation per year, from raw hourly observations (not the stats endpoint used elsewhere on this page, so this is not affected by the solar-bias caveat on the water balance chart). Every year covers the same window, 1 January to ${through}, so a partial year is compared fairly. Years with under 30 days in that window are left out.`,
     `Irradiación solar total por año, a partir de observaciones horarias sin procesar (no del endpoint de estadísticas usado en otras partes de esta página, por lo que no está afectado por la advertencia sobre el sesgo solar de la gráfica de balance hídrico). Cada año cubre la misma ventana, del 1 de enero al ${through}, para que un año parcial se compare de forma justa. Los años con menos de 30 días en esa ventana se excluyen.`,
-  );
+  ) + heldNote(years[0].held);
 
   const table = $("sy-table");
   table.replaceChildren();

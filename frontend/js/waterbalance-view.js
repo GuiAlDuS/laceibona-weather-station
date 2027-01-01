@@ -9,10 +9,10 @@ export function renderWaterBalanceChart(series) {
 }
 
 export function renderWaterBalanceText(series) {
-  const latest = series.at(-1).year;
+  const years = series.map((y) => y.year);
   fillLegend(
     $("wb-legend"),
-    [...series].reverse().map((y) => ({ label: y.year, color: colorFor(y.year, latest) })),
+    [...series].reverse().map((y) => ({ label: y.year, color: colorFor(y.year, years) })),
     "line",
   );
 

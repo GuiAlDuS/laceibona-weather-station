@@ -75,6 +75,10 @@ export function renderTempBoxMonthlyText(boxes, cfg = TEMP) {
   fillTable(`${p}-table`, t("Month", "Mes"), boxes.map((m) => [`${monthName(m.key)} ${m.key.slice(0, 4)}${m.partial ? "†" : ""}`, m.stats]), cfg.unit, cfg.decimals);
 }
 
+// Said while a new year is held back for its first 30 days (tempbox.js sameWindowYears).
+export const heldNote = (held) =>
+  held ? t(` ${held} joins once it has 30 days of data; until then the earlier years are compared over their whole window.`, ` ${held} se agrega cuando tenga 30 días de datos; mientras tanto, los años anteriores se comparan en su ventana completa.`) : "";
+
 const md = (through) => `${+through.slice(3)} ${MONTHS[+through.slice(0, 2) - 1]}`;
 
 export function renderTempBoxYearly(years) {
@@ -87,6 +91,6 @@ export function renderTempBoxYearlyText(years) {
   $("by-note").textContent = t(
     `Every year covers the same window, 1 January to ${through}, so a partial year is compared fairly. Years with under 30 days in that window are left out. Box and whiskers as in the monthly chart.`,
     `Cada año cubre la misma ventana, del 1 de enero al ${through}, para que un año parcial se compare de forma justa. Los años con menos de 30 días en esa ventana se excluyen. Caja y bigotes como en el gráfico mensual.`,
-  );
+  ) + heldNote(years[0].held);
   fillTable("by-table", t("Year", "Año"), years.map((y) => [t(`${y.year} (${y.days} days)`, `${y.year} (${y.days} días)`), y.stats]));
 }

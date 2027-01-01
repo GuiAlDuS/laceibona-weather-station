@@ -31,28 +31,46 @@ export function monthlyBoxes(docs, col = "t", scale = 1) {
     .filter((m) => m.stats);
 }
 
-// One box per calendar year over the same window (1 Jan to the latest day with data), so a partial
-// year is compared fairly. Years with fewer than MIN_DAYS days in the window are dropped.
-export function yearlyBoxes(docs) {
-  const hours = [];
-  for (const doc of docs) {
-    doc.cols.t.forEach((t, i) => {
-      if (typeof t !== "number") return;
-      hours.push({ date: new Date((doc.start + i * 3600 + LOCAL_OFFSET_S) * 1000).toISOString().slice(0, 10), t });
-    });
-  }
-  if (hours.length === 0) return [];
-  const through = hours.reduce((m, h) => (h.date > m ? h.date : m), "").slice(5); // "MM-DD"
+// Groups dated hourly values by calendar year over the same window (1 Jan to the latest day with data),
+// so a partial year is compared fairly. While the newest year has fewer than MIN_DAYS days (January),
+// it is held back and the earlier years are compared over their own full window instead, so the chart
+// does not go blank every New Year. Years with fewer than MIN_DAYS days in the window are dropped.
+// Returns { through: "MM-DD", held: "YYYY" | null, years: [[year, { values, days }], ...] } oldest first.
+export function sameWindowYears(hours) {
+  if (hours.length === 0) return { through: null, held: null, years: [] };
+  const latestDate = (hs) => hs.reduce((m, h) => (h.date > m ? h.date : m), "");
+  const newest = latestDate(hours).slice(0, 4);
+  const newestDays = new Set(hours.filter((h) => h.date.startsWith(newest)).map((h) => h.date)).size;
+  const earlier = hours.filter((h) => h.date.slice(0, 4) < newest);
+  const held = newestDays < MIN_DAYS && earlier.length > 0 ? newest : null;
+  const kept = held ? earlier : hours;
+  const through = latestDate(kept).slice(5); // "MM-DD"
   const byYear = new Map();
-  for (const h of hours) {
+  for (const h of kept) {
     if (h.date.slice(5) > through) continue;
     const y = h.date.slice(0, 4);
     if (!byYear.has(y)) byYear.set(y, { values: [], days: new Set() });
-    byYear.get(y).values.push(h.t);
+    byYear.get(y).values.push(h.v);
     byYear.get(y).days.add(h.date);
   }
-  return [...byYear]
-    .filter(([, v]) => v.days.size >= MIN_DAYS)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([year, v]) => ({ year, days: v.days.size, through, stats: boxStats(v.values) }));
+  const years = [...byYear].filter(([, v]) => v.days.size >= MIN_DAYS).sort(([a], [b]) => a.localeCompare(b));
+  return { through, held, years };
+}
+
+// Local date of each numeric hourly value in column `col` of the obs: documents.
+export function datedHours(docs, col) {
+  const hours = [];
+  for (const doc of docs) {
+    doc.cols[col].forEach((v, i) => {
+      if (typeof v !== "number") return;
+      hours.push({ date: new Date((doc.start + i * 3600 + LOCAL_OFFSET_S) * 1000).toISOString().slice(0, 10), v });
+    });
+  }
+  return hours;
+}
+
+// One box per calendar year over the same window (see sameWindowYears).
+export function yearlyBoxes(docs) {
+  const { through, held, years } = sameWindowYears(datedHours(docs, "t"));
+  return years.map(([year, v]) => ({ year, days: v.days.size, through, held, stats: boxStats(v.values) }));
 }

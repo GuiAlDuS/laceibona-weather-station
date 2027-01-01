@@ -58,3 +58,15 @@ test("monthEnds and summarize", () => {
 test("summarize with no data is null", () => {
   assert.equal(summarize([]), null);
 });
+
+test("the new year shows from its first usable day, and not before", () => {
+  const base = [...year("2025", 365, 5, 3), ...year("2026", 365, 5, 3)];
+  // 1 Jan still in progress (not complete): nothing usable for 2027 yet
+  assert.deepEqual(cumulativeByYear([...base, day("2027-01-01", 1, null, false)]).map((y) => y.year), ["2025", "2026"]);
+  const series = cumulativeByYear([...base, day("2027-01-01", 1, 4)]);
+  assert.deepEqual(series.map((y) => y.year), ["2025", "2026", "2027"]);
+  const s = summarize(series);
+  assert.equal(s.balance, -3);
+  assert.equal(s.prevYear, "2026");
+  assert.equal(s.prev.balance, 2);
+});

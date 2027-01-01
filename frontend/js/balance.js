@@ -12,6 +12,14 @@ export function sharedAxisDate(date) {
   return `2000-${date.slice(5)}`;
 }
 
+// Oldest first. The newest year is drawn from its first usable day, so a new year shows up on
+// 1 January; an earlier year needs MIN_DAYS_PER_YEAR days (a short first year of records stays out).
+export function keepYears(series) {
+  const withData = series.filter((y) => y.points.length > 0).sort((a, b) => a.year.localeCompare(b.year));
+  const newest = withData.at(-1)?.year;
+  return withData.filter((y) => y.year === newest || y.points.length >= MIN_DAYS_PER_YEAR);
+}
+
 export function cumulativeByYear(days) {
   const byYear = new Map();
   for (const d of days) {
@@ -26,9 +34,7 @@ export function cumulativeByYear(days) {
     y.eto += d.eto;
     y.points.push({ date: d.date, x: sharedAxisDate(d.date), balance: y.rain - y.eto, rain: y.rain, eto: y.eto });
   }
-  return [...byYear.values()]
-    .filter((y) => y.points.length >= MIN_DAYS_PER_YEAR)
-    .sort((a, b) => a.year.localeCompare(b.year));
+  return keepYears([...byYear.values()]);
 }
 
 // Cumulative balance at the last usable day on or before a month-day ("MM-DD"), or null.

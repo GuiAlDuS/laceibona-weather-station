@@ -35,3 +35,11 @@ test("null/non-numeric hourly readings are skipped, not coerced to zero", () => 
 test("no data at all yields an empty list", () => {
   assert.deepEqual(annualSolarTotals([]), []);
 });
+
+test("on 1 January the new year is held back and the earlier years are compared over the full year", () => {
+  const years = annualSolarTotals([days(2025, 1, 1, 365, 100), days(2026, 1, 1, 365, 200), days(2027, 1, 1, 1, 500)]);
+  assert.deepEqual(years.map((y) => y.year), ["2025", "2026"]);
+  assert.equal(years[0].through, "12-31");
+  assert.equal(years[0].held, "2027");
+  assert.equal(Math.round(years[1].total), Math.round(365 * 24 * 0.2));
+});

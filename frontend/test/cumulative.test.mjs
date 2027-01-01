@@ -61,3 +61,15 @@ test("lightning uses the lightning field and handles null", () => {
   assert.equal(y.missing, 1);
   assert.equal(cumulativeSeries(days, "rain_mm")[0].total, 0);
 });
+
+test("the new year shows from its first day; a short earlier year stays out", () => {
+  const days = [...year("2024", 11, 1).map((d) => ({ ...d, date: d.date.replace("2024-01", "2024-12") })), ...year("2025", 365, 1), ...year("2026", 365, 2), day("2027-01-01", 4, false)];
+  const series = cumulativeRainByYear(days);
+  assert.deepEqual(series.map((y) => y.year), ["2025", "2026", "2027"]);
+  const s = summarizeRain(series);
+  assert.equal(s.year, "2027");
+  assert.equal(s.total, 4);
+  assert.equal(s.prevYear, "2026");
+  assert.equal(s.prevTotal, 2);
+  assert.equal(s.percentOfPrev, 200);
+});
